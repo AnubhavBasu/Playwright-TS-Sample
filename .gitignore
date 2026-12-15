@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Playwright / test artifacts
+test-results/
+playwright-report/
+blob-report/
+
+# SmartUI runtime artifacts
+.smartui.log
+
+# Local VS Code extension runtime scaffolding (not part of this project)
+.github/modernize/
+
+# Local secrets
+.env
+lt_config.json

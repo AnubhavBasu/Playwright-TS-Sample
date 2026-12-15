@@ -1,0 +1,10 @@
+{
+  "web": {
+    "browsers": ["chrome", "firefox", "safari", "edge"],
+    "viewports": [[1920, 1080], [1366, 768], [1024, 768]]
+  },
+  "waitForPageRender": 50000,
+  "waitForTimeout": 1000,
+  "enableJavaScript": false,
+  "allowedHostnames": []
+}

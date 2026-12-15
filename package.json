@@ -1,0 +1,21 @@
+{
+  "name": "playwright-test-suite",
+  "version": "1.0.0",
+  "author": "LambdaTest",
+  "engines": {
+    "node": ">=12.0.0"
+  },
+  "description": "Sample project to run playwright tests using playwright runner on LambdaTest platform",
+  "scripts": {
+    "test": "npx playwright test --config=./playwright.config.ts",
+    "test:smartui:changed": "UI_CHANGE=1 npm run test:smartui",
+    "test:smartui": "npx smartui --config .smartui.json exec -- npx playwright test tests/visual-diff.spec.ts --config=./playwright.config.ts --project='chrome:latest:MacOS Ventura@lambdatest' --project='chrome:latest:Windows 11@lambdatest' --project='MicrosoftEdge:latest:MacOS Ventura@lambdatest' --project='pw-firefox:latest:Windows 11@lambdatest'"
+  },
+  "devDependencies": {
+    "@lambdatest/playwright-driver": "^1.0.8",
+    "@lambdatest/smartui-cli": "^4.1.92",
+    "@playwright/test": "^1.35.0",
+    "@types/node": "^26.6.11",
+    "playwright": "^1.41.2"
+  }
+}
