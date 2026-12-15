@@ -26,3 +26,18 @@ Every test is snapshotted automatically at its end, after the page has fully loa
    This runs `npx smartui --config .smartui.json exec -- npx playwright test tests/visual-diff.spec.ts ...` (edit the spec path in `package.json` to target a different file).
 3. To demo a visual diff: run `npm run test:smartui` once (baseline), then `npm run test:smartui:changed`. The second run injects a red banner and a changed heading into `https://www.testmuai.com/` (see `tests/visual-diff.spec.ts`), and the SmartUI dashboard shows the difference against the baseline.
 4. Open the build in the SmartUI dashboard (link printed in the console) to review diffs against the baseline.
+
+## CI/CD: LambdaTest Test Manager sync
+
+`.github/workflows/playwright-test-manager.yml` runs `tests/download.spec.ts` on every push/PR to `main` (and on manual dispatch), then syncs results into LambdaTest Test Manager via `scripts/test_manager_ci_sync.py`:
+
+1. Each test's outcome (aggregated across all LambdaTest browser/platform projects it ran under) updates its mapped Test Manager test case instance in the current test run.
+2. The overall test run status is then set to `Passed` or `Failed`.
+
+Set these in the repo's **Settings > Secrets and variables > Actions**:
+- Secrets: `LT_USERNAME`, `LT_ACCESS_KEY`
+- Variables: `LT_PROJECT_ID` (Test Manager project id, e.g. `01JBVQ5XA1CKB2TH3QSJ6KX2VE`)
+
+By default the workflow auto-selects the most recently created test run in `LT_PROJECT_ID`. To target a specific one instead, run the workflow manually (`workflow_dispatch`) with a `test_run_id` input.
+
+`TEST_CASE_IDS` is defined in both `lambdatest-setup.ts` (for the `tms.tc_id` capability) and `scripts/test_manager_ci_sync.py` (for matching results back to instances) — keep the two in sync when adding test cases.

@@ -1,0 +1,105 @@
+name: Playwright on LambdaTest + Test Manager sync
+
+# Runs the Playwright suite against LambdaTest's cloud browsers, then syncs
+# the results into LambdaTest Test Manager (per-test-case status + overall
+# test run status). See scripts/test_manager_ci_sync.py for the sync logic
+# and TEST_CASE_IDS mapping.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   LT_USERNAME     LambdaTest username
+#   LT_ACCESS_KEY   LambdaTest access key
+#
+# Required repository variable (same settings page, "Variables" tab):
+#   LT_PROJECT_ID   Test Manager project id, e.g. 01JBVQ5XA1CKB2TH3QSJ6KX2VE
+#
+# Only tests/download.spec.ts is run here: it's currently the only spec
+# whose 6 tests are mapped to Test Manager test cases (TEST_CASE_IDS in
+# lambdatest-setup.ts and scripts/test_manager_ci_sync.py). Broaden the
+# `npx playwright test` target below once other specs get test cases too.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      test_run_id:
+        description: >
+          Existing LambdaTest Test Manager test run ID to update. Leave
+          blank to auto-select the most recently created test run for
+          LT_PROJECT_ID.
+        required: false
+        default: ""
+
+jobs:
+  playwright-lambdatest:
+    name: Run Playwright suite on LambdaTest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      # No local browser binaries are installed: every project in
+      # playwright.config.ts runs against LambdaTest's cloud browsers via
+      # lambdatest-setup.ts's chromium.connect(), not a local launch.
+      - name: Run Playwright tests against LambdaTest
+        id: run_tests
+        continue-on-error: true
+        env:
+          LT_USERNAME: ${{ secrets.LT_USERNAME }}
+          LT_ACCESS_KEY: ${{ secrets.LT_ACCESS_KEY }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
+        run: npx playwright test tests/download.spec.ts --reporter=line,json
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Set up Python
+        if: always()
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        if: always()
+        run: pip install --quiet requests
+
+      # Runs even if the Playwright step failed, so a failing run still
+      # gets reported to Test Manager instead of leaving it stale.
+      - name: Sync results to LambdaTest Test Manager
+        if: always()
+        env:
+          LT_USERNAME: ${{ secrets.LT_USERNAME }}
+          LT_ACCESS_KEY: ${{ secrets.LT_ACCESS_KEY }}
+          LT_PROJECT_ID: ${{ vars.LT_PROJECT_ID }}
+          LT_TEST_RUN_ID: ${{ github.event.inputs.test_run_id }}
+          PLAYWRIGHT_JSON_REPORT: test-results/results.json
+        run: python scripts/test_manager_ci_sync.py
+
+      # The sync step above always exits 0 on a successful sync regardless
+      # of test outcome (it reports status, it doesn't gate the build) --
+      # so the actual pass/fail signal for this job comes from here.
+      - name: Fail job if Playwright tests failed
+        if: steps.run_tests.outcome == 'failure'
+        run: |
+          echo "Playwright tests failed -- see the 'Run Playwright tests against LambdaTest' step and the uploaded playwright-report artifact."
+          exit 1

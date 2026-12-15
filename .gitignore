@@ -15,3 +15,7 @@ blob-report/
 # Local secrets
 .env
 lt_config.json
+
+# Python bytecode cache (scripts/)
+__pycache__/
+*.pyc
