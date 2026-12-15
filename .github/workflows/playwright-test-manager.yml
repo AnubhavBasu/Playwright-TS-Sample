@@ -25,9 +25,11 @@ on:
     inputs:
       test_run_id:
         description: >
-          Existing LambdaTest Test Manager test run ID to update. Leave
-          blank to auto-select the most recently created test run for
-          LT_PROJECT_ID.
+          OPTIONAL. Only fill this in to pin a specific, already-created
+          Test Manager TEST RUN id (not the project id, and not a test
+          case id). Leave this blank in the normal case: the project id
+          comes from the LT_PROJECT_ID repository variable, and the
+          newest test run in that project is auto-selected.
         required: false
         default: ""
 
@@ -47,7 +49,14 @@ jobs:
           node-version: "20"
           cache: "npm"
 
+      # PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD avoids downloading any local
+      # browser binaries: nothing here launches one (see the note below),
+      # and the runner image's OS can otherwise be newer than what the
+      # pinned Playwright version has browser builds for, failing the
+      # install outright (e.g. "does not support webkit on ubuntuNN.NN-x64").
       - name: Install npm dependencies
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: npm ci
 
       # No local browser binaries are installed: every project in
